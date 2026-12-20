@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery Command Center – Autopilot Emulator</title>
+<style>
+:root{--bg:#071428;--navy:#0B1F3A;--pan:#0f2a4d;--bd:#1d3d6b;--blue:#0066FF;--teal:#00B4D8;--red:#ff4d5e;--amb:#ffb020;--grn:#20d6a0;--tx:#e8f0fb;--mu:#8ea6c6}
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#0d3a7a55,transparent),var(--bg);color:var(--tx);min-height:100vh;padding-bottom:96px}
+header{display:flex;align-items:center;gap:18px;padding:12px 22px;background:var(--navy);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--teal));display:grid;place-items:center;font-weight:800}
+h1{font-size:17px}h1 small{display:block;color:var(--mu);font-weight:400;font-size:11.5px}
+nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+nav button,.btn{background:transparent;border:1px solid var(--bd);color:var(--mu);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;transition:.2s}
+nav button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 0 18px #0066ff66}
+.btn{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:transparent;color:var(--teal);border-color:var(--teal)}
+#ap{border-color:var(--teal);color:var(--teal)}
+#prog{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--teal));width:0;z-index:50;transition:width .6s}
+main{padding:20px 22px;max-width:1280px;margin:auto}
+section{display:none}section.on{display:block;animation:in .4s}
+@keyframes in{from{opacity:0}to{opacity:1}}
+.row{display:grid;gap:14px}.k4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg,var(--pan),#0c2344);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:28px;line-height:1.1}.kpi span{color:var(--mu);font-size:12px}
+h2{font-size:16px;margin:18px 0 4px}p.sub{color:var(--mu);margin-bottom:12px;max-width:80ch}
+.split{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:14px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.c{background:var(--navy);border:1px solid var(--bd);border-radius:10px;padding:10px;cursor:pointer;position:relative;transition:.25s;border-left:4px solid var(--grn)}
+.c.R{border-left-color:var(--red)}.c.A{border-left-color:var(--amb)}
+.c.R:not(.sel){animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 14px #ff4d5e66}}
+.c:hover{transform:translateY(-2px)}.c.sel{outline:2px solid var(--teal);background:#0e3158}
+.c b{display:block;font-size:13px}.c small{color:var(--mu);font-size:11px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;color:#04101f;background:var(--grn)}
+.pill.R{background:var(--red)}.pill.A{background:var(--amb)}
+.meter{margin:10px 0}.meter div{display:flex;justify-content:space-between;font-size:12px;color:var(--mu)}
+.bar{height:8px;background:#06142a;border-radius:9px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .8s;border-radius:9px}
+.log{background:#050f20;border:1px solid var(--bd);border-radius:8px;padding:8px;font:11.5px/1.5 Consolas,monospace;color:#7fe3c6;height:120px;overflow:auto;margin-top:10px}
+.zl{float:right;font-size:11px;color:var(--teal);border:1px solid var(--teal);padding:2px 8px;border-radius:99px}
+.ctl label{display:flex;justify-content:space-between;margin-top:14px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--teal);margin-top:6px}
+.tg{display:flex;gap:8px;align-items:center;margin-top:16px}
+.sw{width:44px;height:24px;border-radius:99px;background:#33486a;position:relative;cursor:pointer;transition:.3s}
+.sw:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.3s}
+.sw.on{background:var(--grn)}.sw.on:after{left:23px}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.out .card b{font-size:30px;display:block}.out .card span{color:var(--mu);font-size:12px}
+.good{color:var(--grn)}.bad{color:var(--red)}
+.step{display:flex;gap:12px;align-items:center;margin-bottom:10px;opacity:.55;transition:.4s}
+.step.act,.step.done{opacity:1}.step .n{width:34px;height:34px;border-radius:50%;border:2px solid var(--bd);display:grid;place-items:center;font-weight:700;flex:none}
+.step.done .n{background:var(--grn);color:#04101f;border-color:var(--grn)}
+.step.act .n{border-color:var(--teal);color:var(--teal)}
+.chain{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.chip{padding:8px 12px;border-radius:8px;border:1px dashed var(--bd);color:var(--mu);transition:.5s}
+.chip.on{border:1px solid var(--teal);color:#fff;background:#00b4d822;box-shadow:0 0 14px #00b4d855}
+#cur{position:fixed;left:-50px;top:-50px;width:22px;height:22px;z-index:99;pointer-events:none;transition:transform .9s cubic-bezier(.5,0,.2,1)}
+#cur svg{filter:drop-shadow(0 2px 4px #000)}
+#cur.clk:after{content:"";position:absolute;left:-10px;top:-10px;width:30px;height:30px;border-radius:50%;border:3px solid var(--teal);animation:rip .5s forwards}
+@keyframes rip{to{transform:scale(2.2);opacity:0}}
+#capw{position:fixed;left:0;right:0;bottom:0;background:#050f20ee;border-top:1px solid var(--teal);padding:12px 22px;z-index:30;display:flex;gap:14px;align-items:center;backdrop-filter:blur(6px)}
+#capw .tag{background:var(--blue);padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+#cap{font-size:15px;min-height:22px}
+#cta{position:fixed;inset:0;background:#030a16e6;z-index:60;display:none;place-items:center;text-align:center;padding:20px}
+#cta.on{display:grid}#cta div.b{max-width:640px}
+#cta h3{font-size:30px;margin-bottom:10px}#cta .sts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+@media(max-width:900px){.split,.k4,#grid{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="prog"></div>
+<header>
+<div class="logo">DC</div>
+<h1>Delivery Command Center<small>Strategic Deployment Engine · Enterprise AR Implementation Portfolio · illustrative data</small></h1>
+<nav id="tabs">
+<button data-t="v1" class="on">1 Portfolio</button><button data-t="v2">2 SOW &amp; Margin</button><button data-t="v3">3 Rescue Playbook</button><button data-t="v4">4 Bench &amp; CoE</button>
+<button id="ap" class="btn ghost">⏸ Pause autopilot</button></nav>
+</header>
+<main>
+<section id="v1" class="on">
+<div class="row k4">
+<div class="card kpi"><b id="kR" style="color:var(--red)">0</b><span>Red accounts</span></div>
+<div class="card kpi"><b id="kA" style="color:var(--amb)">0</b><span>Amber accounts</span></div>
+<div class="card kpi"><b id="kG" style="color:var(--grn)">0</b><span>Green accounts</span></div>
+<div class="card kpi"><b id="kO">0%</b><span>Portfolio on-time go-live confidence</span></div></div>
+<div class="split"><div><h2>12 concurrent Fortune 1000 implementations</h2><p class="sub">Zoom out to see portfolio risk. Click a Red or Amber account to zoom in on its bottleneck and run the 612-setting readiness audit.</p><div id="grid"></div></div>
+<div class="card" id="det"></div></div>
+</section>
+
+<section id="v2"><h2>SOW scoping, margin &amp; scope-creep guardrail</h2><p class="sub">Slide customization demand, playbook reuse and pod mix. Toggle the Change Request guardrail to see leakage turn into paid CR revenue.</p>
+<div class="split" style="grid-template-columns:1fr 1.3fr"><div class="card ctl">
+<label>ERP customization requests <span id="l1"></span></label><input id="s1" type="range" min="0" max="35" value="12">
+<label>Playbook reuse rate <span id="l2"></span></label><input id="s2" type="range" min="40" max="90" value="60">
+<label>Offshore share of pod <span id="l3"></span></label><input id="s3" type="range" min="0" max="100" value="40">
+<div class="tg"><div class="sw" id="gw"></div><b>Formal Change Request guardrail</b></div>
+<p class="sub" style="margin-top:12px" id="gtxt"></p></div>
+<div><div class="out">
+<div class="card"><b id="o1"></b><span>Time-to-value (baseline 14 wks, target 5 wks)</span></div>
+<div class="card"><b id="o2"></b><span>Scope variance (guardrail &lt;5%)</span></div>
+<div class="card"><b id="o3"></b><span>Consulting gross margin</span></div>
+<div class="card"><b id="o4"></b><span>Converted paid CR revenue (on $2.5M SOW)</span></div></div>
+<div class="card" style="margin-top:12px"><span style="color:var(--mu)">Total engagement revenue vs cost</span>
+<div class="meter"><div><span>Revenue</span><span id="rv"></span></div><div class="bar"><i id="brv"></i></div></div>
+<div class="meter"><div><span>Delivery cost</span><span id="cs"></span></div><div class="bar"><i id="bcs" style="background:var(--amb)"></i></div></div></div></div></div></section>
+
+<section id="v3"><h2>Troubled engagement turnaround: Red to Green rescue</h2><p class="sub">Account: Atlas Retail (SAP S/4HANA, NA). Three executive moves, each with measurable lift.</p>
+<div class="split"><div class="card">
+<div class="step" id="p1"><div class="n">1</div><div style="flex:1"><b>CxO alignment &amp; scope freeze</b><br><small style="color:var(--mu)">Executive positioning meeting, re-baseline, freeze edge-case rules</small></div><button class="btn" id="r1">Run</button></div>
+<div class="step" id="p2"><div class="n">2</div><div style="flex:1"><b>Automated data / ETL remediation</b><br><small style="color:var(--mu)">Dedupe, re-map and reload historical AR in minutes</small></div><button class="btn" id="r2" disabled>Run</button></div>
+<div class="step" id="p3"><div class="n">3</div><div style="flex:1"><b>Weekly SteerCo &amp; UAT exit gates</b><br><small style="color:var(--mu)">Gate-based sign-off with named executive owners</small></div><button class="btn" id="r3" disabled>Run</button></div>
+<div class="log" id="rl" style="height:150px">&gt; awaiting rescue plan…</div></div>
+<div class="row"><div class="card kpi"><b id="m1" class="bad">-40</b><span>Client executive NPS (target +30)</span></div>
+<div class="card kpi"><b id="m2" class="bad">7 days</b><span>Data remediation turnaround (target 10 mins)</span></div>
+<div class="card kpi"><b id="m3" class="bad">38%</b><span>On-time go-live confidence (target 95%+)</span><div class="bar"><i id="mb"></i></div></div></div></div></section>
+
+<section id="v4"><h2>Playbook &amp; consulting bench capacity planner</h2><p class="sub">Compare ad-hoc delivery with a playbook-driven 15-person Integration &amp; Data CoE.</p>
+<div class="tg" style="margin:0 0 14px"><button class="btn" id="b1">Ad-hoc delivery</button><button class="btn ghost" id="b2">Playbook-driven CoE</button></div>
+<div class="split"><div class="card" id="bars"></div>
+<div class="row"><div class="card kpi"><b id="f1">0 hrs</b><span>Solution Architect hours freed per month</span></div>
+<div class="card kpi"><b id="f2">0</b><span>Reusable playbooks &amp; benchmarks</span></div>
+<div class="card"><b>Multi-module expansion pipeline</b><div class="chain"><div class="chip" id="c1">Order-to-Cash</div>›<div class="chip" id="c2">Treasury</div>›<div class="chip" id="c3">Record-to-Report</div></div></div></div></div></section>
+</main>
+
+<div id="capw"><span class="tag" id="tag">AUTOPILOT</span><div id="cap">Starting…</div></div>
+<div id="cur"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 2l17 8-7 2-3 8z" fill="#fff" stroke="#0066FF" stroke-width="1.5"/></svg></div>
+<div id="cta"><div class="b"><h3>That ran on its own. Let's talk.</h3>
+<p class="sub" style="margin:auto">Zoom in and out across 12 accounts, protect margin with change-request discipline, rescue a Red engagement, and scale delivery through a playbook-driven CoE.</p>
+<div class="sts"><div class="card kpi"><b class="good">5 wks</b><span>Time-to-value, from 14</span></div><div class="card kpi"><b class="good">&lt;5%</b><span>Scope variance</span></div><div class="card kpi"><b class="good">95%+</b><span>Go-live confidence</span></div></div>
+<p style="font-size:18px;margin-bottom:16px"><b id="nm">Your Name</b> · Consulting Delivery Leadership</p>
+<button class="btn" onclick="location.reload()">Replay autopilot</button> <button class="btn ghost" onclick="cta.classList.remove('on')">Explore manually</button></div></div>
+
+<script>
+const NAME="Your Name"; document.getElementById('nm').textContent=NAME;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cta=$('#cta');let tok=1,total=1,stepN=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const w=async(ms,t)=>{await sleep(ms);if(t!==tok)throw 0};
+const tween=(a,b,ms,fn)=>new Promise(res=>{const t0=performance.now();(function f(n){const p=Math.min(1,(n-t0)/ms),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;fn(a+(b-a)*e);p<1?requestAnimationFrame(f):res()})(t0)});
+function tab(t){$$('section').forEach(s=>s.classList.toggle('on',s.id==t));$$('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t))}
+$$('#tabs button[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+
+/* ---------- View 1 ---------- */
+const A=[["Atlas Retail","SAP S/4HANA","NA","R","ERP historical AR data quality: 18% duplicate customer masters","Duplicate customer masters merged; AR history reloaded",38,52,31],
+["Meridian Foods","Oracle Cloud","EMEA","A","UAT sign-off delayed 9 days: approver capacity gap","UAT approvers named and exit gate signed",64,48,58],
+["Northwind Energy","NetSuite","NA","G","On track","",92,90,96],
+["Helix Pharma","SAP S/4HANA","EMEA","R","Custom dunning rules requested with no Change Request (+22% scope)","Scope frozen; extras converted to a paid CR",44,60,22],
+["Vertex Logistics","Oracle Cloud","NA","G","On track","",90,94,95],
+["Orion Telecom","NetSuite","EMEA","A","Bank-file and remittance format gaps across 6 entities","Remittance formats standardised across entities",61,70,66],
+["Summit Auto","SAP S/4HANA","NA","G","On track","",93,91,97],
+["Kestrel Mining","Oracle Cloud","EMEA","G","On track","",89,92,94],
+["Lumen Healthcare","NetSuite","NA","A","Cash application match rate stalled at 71%","Match rules retuned; rate at 94%",57,75,69],
+["Pioneer Chemicals","SAP S/4HANA","EMEA","G","On track","",91,89,95],
+["Cobalt Apparel","Oracle Cloud","NA","R","SIT blocked: unresolved credit-master integration defect","Interface defect fixed; SIT re-run passed",35,41,40],
+["Zenith Hospitality","NetSuite","NA","G","On track","",94,93,98]];
+let sel=-1;const cn={R:"Red",A:"Amber",G:"Green"};
+function grid(){$('#grid').innerHTML=A.map((a,i)=>`<div class="c ${a[3]} ${i==sel?'sel':''}" data-i="${i}"><b>${a[0]}</b><small>${a[1]} · ${a[2]}</small><br><span class="pill ${a[3]}">${cn[a[3]]}</span> <small>${a[8]}% on-time</small></div>`).join('');
+$$('.c').forEach(c=>c.onclick=()=>pick(+c.dataset.i));
+const n=k=>A.filter(a=>a[3]==k).length;$('#kR').textContent=n('R');$('#kA').textContent=n('A');$('#kG').textContent=n('G');
+$('#kO').textContent=Math.round(A.reduce((s,a)=>s+a[8],0)/12)+'%'}
+function det(){if(sel<0){$('#det').innerHTML=`<span class="zl">ZOOM OUT</span><b>Portfolio view</b><p class="sub" style="margin-top:8px">Select an account to zoom in.</p>`;return}
+const a=A[sel];$('#det').innerHTML=`<span class="zl">ZOOM IN</span><b style="font-size:17px">${a[0]}</b><br><small style="color:var(--mu)">${a[1]} · ${a[2]}</small> <span class="pill ${a[3]}">${cn[a[3]]}</span>
+<p style="margin:10px 0"><b>Bottleneck:</b> ${a[3]=='G'?'None. On track.':a[4]}</p>
+<div class="meter"><div><span>Data quality</span><span>${a[6]}%</span></div><div class="bar"><i style="width:${a[6]}%"></i></div></div>
+<div class="meter"><div><span>UAT readiness</span><span>${a[7]}%</span></div><div class="bar"><i style="width:${a[7]}%"></i></div></div>
+<div class="meter"><div><span>Go-live confidence</span><span>${a[8]}%</span></div><div class="bar"><i style="width:${a[8]}%"></i></div></div>
+<button class="btn" id="aud" ${a[3]=='G'?'disabled':''}>Run 612-setting readiness audit &amp; exit gate</button>
+<div style="margin-top:8px;font-size:12px;color:var(--mu)" id="acnt"></div><div class="log" id="alog">&gt; ready</div>`;
+if(a[3]!='G')$('#aud').onclick=()=>audit(sel)}
+function pick(i){sel=i;grid();det()}
+const cats=["AR aging buckets","Dunning procedures","Credit management segments","Bank & lockbox formats","Cash application rules","Dispute reason codes","Customer master dedupe","Tax & currency","Roles & authorizations","Interface mappings"];
+async function audit(i){const a=A[i],b=$('#aud');b.disabled=true;let last=-1;
+await tween(0,612,4200,v=>{const n=v|0,c=Math.min(9,n/61.3|0);$('#acnt').textContent=`Checking setting ${n} of 612`;if(c!=last){last=c;const l=$('#alog');l.innerHTML+=`<br>✔ ${cats[c]}`;l.scrollTop=1e5}});
+const l=$('#alog');l.innerHTML+=`<br><b>EXIT GATE PASSED</b> · ${a[5]}`;l.scrollTop=1e5;
+a[3]='G';a[6]=96;a[7]=94;a[8]=96;a[4]='';await sleep(1200);grid();det();$('#alog').innerHTML=`&gt; Exit gate passed. ${a[5]}.`}
+grid();det();
+
+/* ---------- View 2 ---------- */
+let guard=false;const $v=id=>+$(id).value;
+function sim(){const c=$v('#s1'),r=$v('#s2'),o=$v('#s3');
+$('#l1').textContent=c+'%';$('#l2').textContent=r+'%';$('#l3').textContent=o+'% offshore / '+(100-o)+'% onshore';
+const ttv=Math.max(4,14-(r-40)*.18+c*.12-(guard?c*.04:0));
+const sv=guard?1+c*.07+(90-r)*.02:c*.6+(90-r)*.05;
+const S=2.5e6,cr=guard?S*c/100*.85:S*c/100*.12,rev=S+cr;
+const cost=S*(.66-.0025*o)*(1-(r-40)*.003)+S*c/100*.9,m=(rev-cost)/rev*100;
+$('#o1').textContent=ttv.toFixed(1)+' wks';$('#o1').className=ttv<=6?'good':'';
+$('#o2').textContent=sv.toFixed(1)+'%';$('#o2').className=sv<5?'good':'bad';
+$('#o3').textContent=m.toFixed(1)+'%';$('#o3').className=m>=48?'good':m<40?'bad':'';
+$('#o4').textContent='$'+Math.round(cr/1e3)+'K';
+$('#rv').textContent='$'+(rev/1e6).toFixed(2)+'M';$('#cs').textContent='$'+(cost/1e6).toFixed(2)+'M';
+$('#brv').style.width=Math.min(100,rev/3.6e6*100)+'%';$('#bcs').style.width=Math.min(100,cost/3.6e6*100)+'%';
+$('#gw').classList.toggle('on',guard);
+$('#gtxt').textContent=guard?'Guardrail ON: every edge-case rule goes through a formal CR and is billed. Variance stays inside the 5% limit.':'Guardrail OFF: custom rules are absorbed for free. Margin erodes and variance climbs.'}
+['#s1','#s2','#s3'].forEach(s=>$(s).oninput=sim);$('#gw').onclick=()=>{guard=!guard;sim()};sim();
+const slide=(id,v,ms)=>tween(+$(id).value,v,ms,x=>{$(id).value=x;sim()});
+
+/* ---------- View 3 ---------- */
+const fm=m=>m>=1440?(m/1440).toFixed(1)+' days':m>=60?(m/60).toFixed(1)+' hrs':Math.round(m)+' mins';
+let M={n:-40,d:10080,c:38};
+function mset(){$('#m1').textContent=(M.n>0?'+':'')+Math.round(M.n);$('#m1').className=M.n>=20?'good':M.n>-10?'':'bad';
+$('#m2').textContent=fm(M.d);$('#m2').className=M.d<=60?'good':M.d<1440?'':'bad';
+$('#m3').textContent=Math.round(M.c)+'%';$('#m3').className=M.c>=90?'good':M.c>=60?'':'bad';$('#mb').style.width=M.c+'%'}
+mset();
+function rlog(t){const l=$('#rl');l.innerHTML+='<br>'+t;l.scrollTop=1e5}
+async function rescue(k){const b=$('#r'+k);b.disabled=true;$('#p'+k).classList.add('act');
+const to=(n,d,c)=>{const f={...M};return tween(0,1,2200,p=>{M.n=f.n+(n-f.n)*p;M.d=f.d+(d-f.d)*p;M.c=f.c+(c-f.c)*p;mset()})};
+if(k==1){rlog('&gt; CxO session: re-baselining plan, freezing scope');await sleep(500);rlog('✔ Executive sponsor named · 14 open rules frozen');await to(-5,10080,55)}
+if(k==2){rlog('&gt; ETL: scanning 1.4M AR records');await sleep(500);rlog('✔ 18% duplicate masters merged · mappings regenerated');rlog('✔ Reload validated');await to(12,10,74);$('#r3').disabled=false}
+if(k==3){rlog('&gt; SteerCo cadence set weekly · UAT exit gates scheduled');await sleep(500);rlog('✔ Gate 1 signed · Gate 2 signed · go-live date confirmed');await to(30,10,96)}
+$('#p'+k).classList.replace('act','done');if(k==1)$('#r2').disabled=false}
+[1,2,3].forEach(k=>$('#r'+k).onclick=()=>rescue(k));
+
+/* ---------- View 4 ---------- */
+const roles=[["Project managers",92,80],["Solution architects",97,76],["Functional consultants",68,84],["Data & integration engineers",52,82]];
+function bars(coe){$('#bars').innerHTML='<b>Billable utilization by role</b>'+roles.map(r=>`<div class="meter"><div><span>${r[0]}</span><span>${coe?r[2]:r[1]}%</span></div><div class="bar"><i style="width:${coe?r[2]:r[1]}%;${!coe&&r[1]>90?'background:var(--red)':''}"></i></div></div>`).join('')+`<p class="sub" style="margin-top:8px">${coe?'Balanced load, reusable assets, senior hours moved to expansion.':'Architects overloaded, engineers underused, knowledge stays in heads.'}</p>`}
+let mode=null;
+async function bench(coe){if(mode===coe)return;mode=coe;$('#b1').className='btn'+(coe?' ghost':'');$('#b2').className='btn'+(coe?'':' ghost');
+bars(false);await sleep(30);bars(coe);const f1=parseInt($('#f1').textContent),f2=+$('#f2').textContent;
+tween(f1,coe?42:0,1800,v=>$('#f1').textContent=Math.round(v)+' hrs');tween(f2,coe?38:0,1800,v=>$('#f2').textContent=Math.round(v));
+['#c1','#c2','#c3'].forEach((s,i)=>setTimeout(()=>$(s).classList.toggle('on',coe&&true),coe?i*700+300:0))}
+$('#b1').onclick=()=>bench(false);$('#b2').onclick=()=>bench(true);bench(false);
+
+/* ---------- Autopilot ---------- */
+const cur=$('#cur'),cap=$('#cap');
+async function say(t,x){const n=++stepN;$('#prog').style.width=Math.min(100,n/total*100)+'%';await tween(0,t.length,t.length*16,v=>cap.textContent=t.slice(0,v|0));await w(x||1800,tok)}
+async function tap(sel){const t=tok,e=$(sel);if(!e)return;const r=e.getBoundingClientRect();
+cur.style.transform=`translate(${r.left+r.width/2}px,${r.top+r.height/2}px)`;await w(1000,t);
+cur.classList.add('clk');e.click();await w(450,t);cur.classList.remove('clk')}
+async function script(t){
+const tb=async n=>{await tap(`#tabs [data-t=${n}]`);await w(400,t)};
+await say("Welcome. This emulator drives itself. Watch how I run a 12-account enterprise implementation portfolio.",2200);
+await say("View 1 · Zoom out: 12 concurrent SAP, Oracle and NetSuite programs. Red and Amber accounts need attention first.",2600);
+await tap('.c[data-i="0"]');
+await say("Zoom in on Atlas Retail: duplicate customer masters in historical AR data are blocking the plan.",2400);
+await tap('#aud');
+await say("Running the 612-setting readiness audit and exit gate across AR, dunning, banking, cash app and interfaces…",800);
+await w(5800,t);
+await say("Exit gate passed. Atlas turns Green and portfolio confidence rises.",1800);
+await tap('.c[data-i="3"]');
+await say("Zoom in on Helix Pharma: unapproved custom dunning rules are inflating scope by 22%.",2000);
+await tap('#aud');await w(6500,t);
+await say("Two Red accounts recovered without losing sight of the full portfolio.",1800);
+await tb('v2');
+await say("View 2 · SOW scoping & margin. Customization demand is climbing with no Change Request guardrail…",1600);
+await slide('#s1',30,2000);await w(600,t);
+await say("Margin erodes and scope variance blows past 5%. This is classic uncontrolled scope creep.",2400);
+await tap('#gw');
+await say("Guardrail on: edge cases become formal, paid Change Requests. Variance returns inside 5% and margin recovers.",2800);
+await slide('#s2',90,2400);
+await say("Raising playbook reuse to 90% drives time-to-value from 14 weeks toward 5.",2200);
+await slide('#s3',70,1600);
+await say("A balanced offshore pod mix lifts consulting gross margin further.",2200);
+await tb('v3');
+await say("View 3 · Troubled engagement turnaround. Atlas started this rescue at executive NPS -40 and 38% go-live confidence.",2400);
+await tap('#r1');await w(3000,t);
+await say("Step 1: CxO alignment and scope freeze. Trust is rebuilt at the top first.",1400);
+await tap('#r2');await w(3000,t);
+await say("Step 2: automated ETL remediation takes data fixes from 7 days to 10 minutes.",1400);
+await tap('#r3');await w(3000,t);
+await say("Step 3: weekly SteerCo and UAT exit gates. NPS +30, go-live confidence 96%.",2600);
+await tb('v4');
+await say("View 4 · Bench capacity. Today's ad-hoc model overloads architects and under-uses engineers.",2400);
+await tap('#b2');
+await say("Switch to a playbook-driven 15-person Integration & Data CoE: balanced utilization, 40+ architect hours freed monthly, and a reusable playbook library.",3200);
+await say("Freed senior capacity funds expansion: Order-to-Cash into Treasury and Record-to-Report.",3000);
+$('#prog').style.width='100%';cta.classList.add('on');cap.textContent="Autopilot complete. Take control any time.";$('#tag').textContent='DONE'}
+total=26;
+function start(){const t=tok;script(t).catch(()=>{})}
+$('#ap').onclick=()=>{if(tok>0&&$('#ap').dataset.p!='1'){tok++;$('#ap').dataset.p='1';$('#ap').textContent='▶ Replay autopilot';$('#tag').textContent='MANUAL';cap.textContent='Manual mode: explore any view yourself.'}else location.reload()};
+document.addEventListener('pointerdown',e=>{if(e.isTrusted&&!e.target.closest('#ap,#cta')&&$('#ap').dataset.p!='1'&&!cta.classList.contains('on')){$('#ap').click()}});
+setTimeout(start,900);
+</script></body></html>
